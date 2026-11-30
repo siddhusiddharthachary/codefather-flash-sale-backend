@@ -38,4 +38,26 @@ class CodefatherFlashSaleApplicationTests {
 
         assertThat(migratedRows).isEqualTo(1);
     }
+
+    @Test
+    void flywayCreatesCatalogInventoryAndFlashSaleTables() {
+        assertThat(tableExists("products")).isTrue();
+        assertThat(tableExists("inventory")).isTrue();
+        assertThat(tableExists("flash_sales")).isTrue();
+    }
+
+    private boolean tableExists(String tableName) {
+        Integer matchingTables = jdbcTemplate.queryForObject(
+                """
+                SELECT COUNT(*)
+                FROM information_schema.tables
+                WHERE table_schema = 'public'
+                  AND table_name = ?
+                """,
+                Integer.class,
+                tableName
+        );
+
+        return matchingTables != null && matchingTables == 1;
+    }
 }
