@@ -1,102 +1,88 @@
 # Current Project State
 
 - Date: November 23, 2026
-- Original project calendar day: 7
 - Seven-day completion sprint: Day 1 of 7
-- Current phase: Compressed foundation
-- Current milestone: HLD v1 and technology baseline
+- Current phase: Runnable foundation
+- Current milestone: Spring Boot, PostgreSQL, Flyway, Actuator, tests, and CI
 
 ## Completed Today
 
-- Confirmed that Issue #1 is closed.
-- Confirmed that Pull Request #2 is merged.
-- Synchronized Codespaces with `main`.
-- Deleted the completed requirements branch locally and remotely.
-- Created Issue #3 for HLD v1 and the technology baseline.
-- Created branch `design/issue-3-hld-tech-baseline`.
-- Documented the seven-day completion sprint.
-- Created HLD version 1.
-- Recorded the modular-monolith decision.
-- Recorded the initial technology baseline.
-- Updated README architecture and documentation links.
+- Completed and merged the requirements milestone.
+- Completed and merged HLD v1 and the technology-baseline ADRs.
+- Created the runnable Spring Boot foundation.
+- Added Java 21 and Spring Boot 4.1.3 configuration.
+- Added the Maven Wrapper.
+- Added PostgreSQL 18.7 through Docker Compose.
+- Added Flyway and the first schema migration.
+- Added Actuator health, info, and Flyway endpoints.
+- Added a PostgreSQL Testcontainers integration test.
+- Added GitHub Actions CI.
+- Added Codespaces run and verification documentation.
 
 ## What I Learned
 
-- A modular monolith separates business responsibilities without creating
-  network boundaries.
-- Strong consistency is required around inventory reservation and business
-  state transitions.
-- Eventual consistency is acceptable for notifications and other
-  non-authoritative side effects.
-- Technology versions should be selected using compatibility, support, and
-  delivery risk rather than the largest version number.
-- An HLD may preserve open decisions without pretending experiments have
-  already selected the final solution.
+- The application can use PostgreSQL connection details supplied by Spring
+  Boot's Docker Compose support without committing database credentials.
+- Flyway is the single schema-management mechanism.
+- Testcontainers verifies behavior against a real PostgreSQL engine instead of
+  an in-memory database with different SQL and locking behavior.
+- A foundation milestone should prove startup, persistence, migrations, tests,
+  and CI before domain logic is added.
 
 ## GitHub Evidence
 
-- Issue: #3 — Create HLD v1 and lock the technology baseline
-- Branch: `design/issue-3-hld-tech-baseline`
-- Pull request: #4
-- Commit: `docs: add HLD v1 and technology baseline`
-- Verification: `git diff --cached --check`, Markdown review, and Mermaid preview
+- Issue: Create runnable Spring Boot foundation with PostgreSQL and CI
+- Branch: `feat/issue-5-runnable-foundation`
+- Pull request: Pending
+- Commit: Pending
+- Tests run: `./scripts/verify-foundation.sh`
+- Runtime checks: Actuator health, info, and Flyway endpoints
 
 ## Current Architecture
 
 - One Spring Boot modular monolith.
-- One deployable application.
-- PostgreSQL as the initial source of truth.
-- Logical modules for catalog, inventory, flash sale, reservation, order,
-  payment, outbox, and notification.
-- Redis and Kafka deferred until evidence demonstrates a need.
-- Kubernetes out of scope.
-- Java 21, Spring Boot 4.1.3, Maven 3.10.2, and PostgreSQL 18.7 selected as the
-  initial baseline.
+- PostgreSQL remains the authoritative datastore.
+- Docker Compose provides the development database.
+- Flyway owns schema creation.
+- Testcontainers supplies disposable PostgreSQL instances for integration tests.
+- Redis, Kafka, and Kubernetes remain out of scope.
 
 ## Open Problems
 
-- The Spring Boot application has not been generated.
-- PostgreSQL is not yet running through Docker Compose.
-- Database migrations do not exist.
-- The health endpoint does not exist.
-- GitHub Actions CI does not exist.
-- The final inventory concurrency strategy is intentionally undecided.
-- The order state machine remains provisional.
-- No benchmark or failure test has been run.
+- Product, inventory, flash-sale, reservation, order, and payment models do not
+  exist yet.
+- No business API exists yet.
+- The no-overselling strategy is intentionally undecided.
+- Idempotency and payment callback handling are not implemented.
+- No load or failure test has been performed.
 
 ## Decisions Made
 
-- Use a modular monolith.
-- Package code by business capability.
-- Use PostgreSQL for authoritative business state.
-- Use a reservation-first purchase workflow.
-- Create a `PAYMENT_PENDING` order during a successful reservation transaction.
-- Use OpenJDK 21.
-- Use Spring Boot 4.1.3.
-- Use Maven 3.10.2 through Maven Wrapper.
-- Use PostgreSQL 18.7.
-- Defer Redis and Kafka.
-- Do not use Kubernetes.
+- Use Maven Wrapper for repeatable builds.
+- Use Spring Boot Docker Compose support for the Codespaces development database.
+- Use PostgreSQL 18.7 with the PostgreSQL 18 volume path.
+- Use Flyway alone for schema changes.
+- Use Testcontainers with PostgreSQL for persistence integration tests.
+- Run the Maven verification suite in GitHub Actions.
 
 ## YouTube Asset Produced
 
-- System-context diagram.
-- Primary purchase-flow sequence diagram.
-- Conceptual entity-relationship diagram.
-- Technology-decision narrative.
-- Seven-day sprint narrative.
-
-No technical video has been published yet because the application has not
-produced working or failing runtime evidence.
+- Application startup output.
+- PostgreSQL container health evidence.
+- Flyway migration output.
+- Actuator health response.
+- Passing Testcontainers test.
+- Green GitHub Actions run after the pull request is opened.
 
 ## Next Session's First Task
 
-Create the Spring Boot skeleton with PostgreSQL, Flyway, Actuator, Docker
-Compose, a health endpoint, and GitHub Actions CI.
+Define the product, inventory, and flash-sale domain model and create the first
+business schema migration.
 
 ## Exact Resume Evidence Earned
 
-No resume bullet yet.
+No final resume bullet yet.
 
-The requirements, HLD, and ADRs establish engineering intent, but a technical
-achievement bullet requires working implementation and test evidence.
+This milestone provides verifiable project-foundation evidence, but the first
+strong resume bullet will require completed business behavior and concurrency
+tests.

@@ -91,6 +91,21 @@ GitHub is the source of truth.
 GitHub Codespaces is the default development environment. No local project
 folder or local Java, PostgreSQL, Redis, or Kafka installation is required.
 
+## Runnable foundation
+
+The repository now includes the initial runnable foundation:
+
+- Java 21 and Spring Boot 4.1.3
+- Maven Wrapper
+- PostgreSQL 18.7 through Docker Compose
+- Flyway schema migrations
+- Actuator health, info, and Flyway endpoints
+- Testcontainers integration testing
+- GitHub Actions CI
+
+See [Runnable Foundation](docs/setup/runnable-foundation.md) for Codespaces
+setup, verification commands, and local reset instructions.
+
 ## Documentation
 
 ### Requirements
