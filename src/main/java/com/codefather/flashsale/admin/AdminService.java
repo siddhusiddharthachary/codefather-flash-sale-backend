@@ -9,6 +9,7 @@ import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
@@ -54,39 +55,57 @@ public class AdminService {
         return productId;
     }
 
+    @Transactional
     public void updateInventory(
             UUID productId,
             Integer availableQuantity) {
 
         if (availableQuantity == null
                 || availableQuantity < 0) {
+
             throw badRequest(
                     "Inventory quantity cannot be negative or null"
             );
         }
 
-        int affectedRows = jdbcTemplate.update(
+        lockProduct(productId);
+
+        Boolean saleExists = jdbcTemplate.queryForObject(
+                """
+                SELECT EXISTS (
+                    SELECT 1
+                    FROM flash_sales
+                    WHERE product_id = ?
+                )
+                """,
+                Boolean.class,
+                productId
+        );
+
+        if (Boolean.TRUE.equals(saleExists)) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Inventory cannot be reset after sale creation"
+            );
+        }
+
+        jdbcTemplate.update(
                 """
                 INSERT INTO inventory
                     (product_id, available_quantity)
-                SELECT id, ?
-                FROM products
-                WHERE id = ?
+                VALUES (?, ?)
                 ON CONFLICT (product_id)
                 DO UPDATE SET
                     available_quantity =
                         EXCLUDED.available_quantity,
                     updated_at = CURRENT_TIMESTAMP
                 """,
-                availableQuantity,
-                productId
+                productId,
+                availableQuantity
         );
-
-        if (affectedRows == 0) {
-            throw notFound("Product not found");
-        }
     }
 
+    @Transactional
     public UUID createFlashSale(
             UUID productId,
             BigDecimal salePrice,
@@ -101,32 +120,69 @@ public class AdminService {
 
         if (startsAt == null || endsAt == null
                 || !endsAt.isAfter(startsAt)) {
+
             throw badRequest("Invalid flash-sale time window");
+        }
+
+        lockProduct(productId);
+
+        Boolean inventoryExists = jdbcTemplate.queryForObject(
+                """
+                SELECT EXISTS (
+                    SELECT 1
+                    FROM inventory
+                    WHERE product_id = ?
+                )
+                """,
+                Boolean.class,
+                productId
+        );
+
+        if (!Boolean.TRUE.equals(inventoryExists)) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Initialize inventory before creating a sale"
+            );
         }
 
         UUID saleId = UUID.randomUUID();
 
-        int affectedRows = jdbcTemplate.update(
+        jdbcTemplate.update(
                 """
                 INSERT INTO flash_sales
                     (id, product_id, sale_price,
                      starts_at, ends_at)
-                SELECT ?, id, ?, ?, ?
-                FROM products
-                WHERE id = ?
+                VALUES (?, ?, ?, ?, ?)
                 """,
                 saleId,
+                productId,
                 salePrice,
                 startsAt,
-                endsAt,
+                endsAt
+        );
+
+        return saleId;
+    }
+
+    private void lockProduct(UUID productId) {
+
+        var products = jdbcTemplate.queryForList(
+                """
+                SELECT id
+                FROM products
+                WHERE id = ?
+                FOR UPDATE
+                """,
+                UUID.class,
                 productId
         );
 
-        if (affectedRows == 0) {
-            throw notFound("Product not found");
+        if (products.isEmpty()) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Product not found"
+            );
         }
-
-        return saleId;
     }
 
     private void validatePrice(BigDecimal price) {
@@ -136,6 +192,7 @@ public class AdminService {
         }
 
         try {
+
             BigDecimal normalized =
                     price.setScale(2, RoundingMode.UNNECESSARY);
 
@@ -152,13 +209,8 @@ public class AdminService {
 
     private ResponseStatusException badRequest(String message) {
         return new ResponseStatusException(
-                HttpStatus.BAD_REQUEST, message
-        );
-    }
-
-    private ResponseStatusException notFound(String message) {
-        return new ResponseStatusException(
-                HttpStatus.NOT_FOUND, message
+                HttpStatus.BAD_REQUEST,
+                message
         );
     }
 }

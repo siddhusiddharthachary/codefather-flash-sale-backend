@@ -328,8 +328,7 @@ class PaymentApiTests {
                     ends_at
                 )
                 VALUES (
-                    ?, ?,
-                    500.00,
+                    ?, ?, 500.00,
                     CURRENT_TIMESTAMP - INTERVAL '1 minute',
                     CURRENT_TIMESTAMP + INTERVAL '1 hour'
                 )
@@ -428,6 +427,7 @@ class PaymentApiTests {
                                 + "/api/v1/payments/callback"
                 ))
                 .header("Content-Type", "application/json")
+                .header("X-API-Key", "test-payment-key")
                 .timeout(Duration.ofSeconds(30))
                 .POST(
                         HttpRequest.BodyPublishers.ofString(body)
